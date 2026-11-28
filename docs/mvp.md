@@ -13,9 +13,9 @@ J'écoute l'épisode régulièrement, à la place de parcourir mes flux moi-mêm
 
 ## Ce qui change
 
-- **③ Raconter** : l'épisode devient audio.
-- **Régularité** : un épisode arrive à cadence fixe, sans lancer la commande.
-- **Diffusion** : l'épisode arrive là où je l'écoute.
+- **③ Raconter** : un dialogue entre deux animateurs, rédigé à partir des articles, puis lu à deux voix.
+- **Régularité** : un épisode chaque jour ouvré, sans lancer la commande, depuis un Raspberry Pi.
+- **Diffusion** : l'épisode arrive dans une app de podcast.
 
 Collecter et Choisir restent tels quels.
 
@@ -33,4 +33,4 @@ Collecter et Choisir restent tels quels.
 
 ## À définir plus tard
 
-- Durée de l'essai, cadence, lieu d'écoute, techniques.
+- Durée de l'essai, techniques.
