@@ -3,7 +3,9 @@ name = "tech-watch"
 version = "0.0.0"
 description = "RSS feeds in, a personalised podcast out."
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "google-genai>=3.6.1",
+]
 
 [project.scripts]
 tech-watch = "tech_watch.pipeline:main"
