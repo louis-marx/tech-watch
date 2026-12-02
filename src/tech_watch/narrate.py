@@ -11,6 +11,9 @@ from tech_watch.domain import Article
 
 WRITER_MODEL = "gemini-3.8-flash"
 VOICE_MODEL = "gemini-3.8-flash-tts"
+# Gemini overload (503) spikes last minutes: retry for about 35 minutes at worst,
+# delays doubling from 30 s to 10 min. Without it, the SDK never retries.
+RETRY = types.HttpRetryOptions(attempts=8, initial_delay=30, max_delay=600)
 # Each host's name, as the dialogue writes it, and the Gemini voice that reads it.
 VOICES = {"Camille": "Kore", "Hugo": "Puck"}
 SPEECH_CONFIG = types.GenerateContentConfig(
@@ -59,7 +62,7 @@ def write_dialogue(articles: Sequence[Article]) -> str:
     """Return the dialogue between the two hosts telling the articles."""
     # The client reads the key from the GEMINI_API_KEY environment variable. It
     # must outlive the call: a discarded client closes its connection first.
-    with genai.Client() as client:
+    with genai.Client(http_options=types.HttpOptions(retry_options=RETRY)) as client:
         response = client.models.generate_content(
             model=WRITER_MODEL,
             contents="\n".join(
@@ -79,7 +82,9 @@ def write_dialogue(articles: Sequence[Article]) -> str:
 def speak(dialogue: str, audio_file: Path) -> None:
     """Write the dialogue read by the hosts' voices, in the file's audio format."""
     # The text-to-speech models are only served by the v1beta API.
-    with genai.Client(http_options=types.HttpOptions(api_version="v1beta")) as client:
+    with genai.Client(
+        http_options=types.HttpOptions(api_version="v1beta", retry_options=RETRY)
+    ) as client:
         response = client.models.generate_content(
             model=VOICE_MODEL,
             contents=[
