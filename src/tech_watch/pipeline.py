@@ -1,6 +1,7 @@
 """Chain the bricks: collect, choose, narrate, publish."""
 
 import argparse
+import logging
 from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
@@ -22,6 +23,8 @@ def run(sources: Sequence[str], feed_directory: Path, feed_url: str) -> None:
 
 def main() -> None:
     """Add today's episode made from the sources file to the podcast feed."""
+    # INFO shows each Gemini request and retry, with its time, in the run's log.
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument("sources_file", help="one feed address per line")
     parser.add_argument("feed_directory", help="folder of the episodes and feed.xml")
