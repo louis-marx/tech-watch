@@ -1,21 +1,25 @@
 """Narrate: produce the episode."""
 
+import logging
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 
 from tech_watch.domain import Article
 
 WRITER_MODEL = "gemini-3.8-flash"
+# Lighter model, still served when the writer is overloaded for a long time.
+FALLBACK_WRITER_MODEL = "gemini-3.5-flash-lite"
 VOICE_MODEL = "gemini-3.8-flash-tts"
 # Gemini overload (503) spikes last minutes: retry for about 35 minutes at worst,
 # delays doubling from 30 s to 10 min. Without it, the SDK never retries.
 RETRY = types.HttpRetryOptions(attempts=8, initial_delay=30, max_delay=600)
 # Each host's name, as the dialogue writes it, and the Gemini voice that reads it.
 VOICES = {"Camille": "Kore", "Hugo": "Puck"}
+logger = logging.getLogger(__name__)
 SPEECH_CONFIG = types.GenerateContentConfig(
     response_modalities=["AUDIO"],
     speech_config=types.SpeechConfig(
@@ -60,23 +64,36 @@ def narrate(articles: Sequence[Article], episode_file: Path) -> None:
 
 def write_dialogue(articles: Sequence[Article]) -> str:
     """Return the dialogue between the two hosts telling the articles."""
+    titles = "\n".join(f"- {article.title} ({article.source})" for article in articles)
     # The client reads the key from the GEMINI_API_KEY environment variable. It
     # must outlive the call: a discarded client closes its connection first.
-    with genai.Client(http_options=types.HttpOptions(retry_options=RETRY)) as client:
-        response = client.models.generate_content(
-            model=WRITER_MODEL,
-            contents="\n".join(
-                f"- {article.title} ({article.source})" for article in articles
-            ),
-            config=types.GenerateContentConfig(
-                system_instruction=DIALOGUE_INSTRUCTIONS
-            ),
-        )
+    with genai.Client() as client:
+        try:
+            # A few retries with the SDK's defaults (5 attempts), then fall back.
+            response = _write(client, WRITER_MODEL, titles, types.HttpRetryOptions())
+        except errors.ServerError:
+            logger.warning(
+                "%s unavailable, writing with %s", WRITER_MODEL, FALLBACK_WRITER_MODEL
+            )
+            response = _write(client, FALLBACK_WRITER_MODEL, titles, RETRY)
     dialogue = response.text or ""
     if not dialogue.strip():
-        message = f"{WRITER_MODEL} returned no dialogue"
+        message = "Gemini returned no dialogue"
         raise RuntimeError(message)
     return dialogue
+
+
+def _write(
+    client: genai.Client, model: str, titles: str, retry: types.HttpRetryOptions
+) -> types.GenerateContentResponse:
+    return client.models.generate_content(
+        model=model,
+        contents=titles,
+        config=types.GenerateContentConfig(
+            system_instruction=DIALOGUE_INSTRUCTIONS,
+            http_options=types.HttpOptions(retry_options=retry),
+        ),
+    )
 
 
 def speak(dialogue: str, audio_file: Path) -> None:
