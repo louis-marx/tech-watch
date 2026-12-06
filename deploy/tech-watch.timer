@@ -1,0 +1,9 @@
+[Unit]
+Description=tech-watch, an episode every working day
+
+[Timer]
+# Early enough for the commute even when Gemini's retries take over an hour.
+OnCalendar=Mon..Fri 06:15
+
+[Install]
+WantedBy=timers.target

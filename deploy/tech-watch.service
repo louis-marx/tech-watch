@@ -1,0 +1,15 @@
+[Unit]
+Description=tech-watch, today's episode
+
+[Service]
+Type=oneshot
+# No timeout by default for a oneshot: a hung run would block the following days.
+TimeoutStartSec=2h
+# Also holds GEMINI_API_KEY, which the program reads.
+EnvironmentFile=%h/.config/tech-watch/env
+# No braces: an unset variable then stops tech-watch instead of passing an empty path.
+# ponytail: one try a day, a failed run loses the day's episode; add a retry
+# when the alert fires for a failure that a later try would have passed.
+ExecStart=%h/.local/bin/tech-watch %h/.config/tech-watch/sources.txt $TECH_WATCH_FEED_DIRECTORY $TECH_WATCH_FEED_URL
+# "-": a failed ping must not mark a published episode as failed.
+ExecStartPost=-/usr/bin/curl -fsS --max-time 10 --retry 3 --output /dev/null $TECH_WATCH_HEALTHCHECK_URL
